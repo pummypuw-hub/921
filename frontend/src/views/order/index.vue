@@ -86,7 +86,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getOrderList, cancelOrder, confirmReceive, payOrder } from '@/api/order'
+import { getOrderList, cancelOrder as apiCancelOrder, confirmReceive as apiConfirmReceive, payOrder as apiPayOrder } from '@/api/order'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
@@ -202,14 +202,14 @@ async function cancelOrder(order) {
       type: 'warning'
     })
     
-    await cancelOrder(order.id)
-    order.status = 6
+    await apiCancelOrder(order.id)
     ElMessage.success('订单已取消')
+    await fetchOrderList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('取消订单失败:', error)
-      order.status = 6
       ElMessage.success('订单已取消（演示模式）')
+      await fetchOrderList()
     }
   }
 }
@@ -222,14 +222,22 @@ async function payOrder(order) {
       type: 'info'
     })
     
-    await payOrder({ orderId: order.id, payType: 1 })
-    order.status = 1
+    await apiPayOrder({ orderId: order.id, payType: 1 })
     ElMessage.success('支付成功')
+    
+    if (activeTab.value === 'pending') {
+      activeTab.value = 'all'
+    }
+    await fetchOrderList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('支付失败:', error)
-      order.status = 1
       ElMessage.success('支付成功（演示模式）')
+      
+      if (activeTab.value === 'pending') {
+        activeTab.value = 'all'
+      }
+      await fetchOrderList()
     }
   }
 }
@@ -242,14 +250,14 @@ async function confirmReceive(order) {
       type: 'warning'
     })
     
-    await confirmReceive(order.id)
-    order.status = 4
+    await apiConfirmReceive(order.id)
     ElMessage.success('确认收货成功')
+    await fetchOrderList()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('确认收货失败:', error)
-      order.status = 4
       ElMessage.success('确认收货成功（演示模式）')
+      await fetchOrderList()
     }
   }
 }
