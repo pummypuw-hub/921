@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ShoppingCart } from '@element-plus/icons-vue'
@@ -103,11 +103,20 @@ const skus = ref([])
 const selectedSkuId = ref(null)
 const quantity = ref(1)
 
-onMounted(async () => {
+const sampleProducts = {
+  1: { id: 1, name: 'iPhone 15 Pro Max', description: '这是一款高端智能手机，采用最新的A17 Pro芯片，钛金属边框设计，专业级摄像系统。', price: 9999, originalPrice: 10999, stock: 100, sales: 1234, images: 'https://picsum.photos/400/400?random=1' },
+  2: { id: 2, name: '华为 Mate 60 Pro', description: '麒麟芯片回归，支持卫星通话，超强影像系统，鸿蒙操作系统。', price: 6999, originalPrice: null, stock: 80, sales: 856, images: 'https://picsum.photos/400/400?random=2' },
+  3: { id: 3, name: 'MacBook Pro 14寸', description: 'M3 Pro芯片，液态视网膜XDR显示屏，专业级创作工具。', price: 14999, originalPrice: 15999, stock: 50, sales: 432, images: 'https://picsum.photos/400/400?random=3' },
+  4: { id: 4, name: 'iPad Air', description: '轻薄便携，M1芯片，支持Apple Pencil和Magic Keyboard。', price: 4599, originalPrice: null, stock: 150, sales: 678, images: 'https://picsum.photos/400/400?random=4' },
+  5: { id: 5, name: '小米 14 Ultra', description: '徕卡影像系统，一英寸大底，骁龙8 Gen 3处理器。', price: 5999, originalPrice: null, stock: 120, sales: 345, images: 'https://picsum.photos/400/400?random=5' },
+  6: { id: 6, name: 'OPPO Find X7', description: '哈苏影像，马里亚纳X芯片，旗舰级体验。', price: 4999, originalPrice: null, stock: 90, sales: 267, images: 'https://picsum.photos/400/400?random=6' }
+}
+
+async function fetchProductData(id) {
   try {
     const [productRes, skuRes] = await Promise.all([
-      getProductDetail(productId.value),
-      getSkuList(productId.value)
+      getProductDetail(id),
+      getSkuList(id)
     ])
     
     if (productRes.data) {
@@ -122,22 +131,30 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error('获取商品详情失败:', error)
+    const pid = parseInt(id) || 1
+    const sample = sampleProducts[pid] || sampleProducts[1]
     product.value = {
-      id: productId.value,
-      name: '示例商品 - iPhone 15 Pro Max',
-      description: '这是一款高端智能手机，采用最新的A17 Pro芯片，钛金属边框设计，专业级摄像系统。支持USB 3.0传输速度，Action Button快捷操作。',
-      price: 9999,
-      originalPrice: 10999,
-      stock: 100,
-      sales: 1234,
-      images: 'https://picsum.photos/400/400?random=1,https://picsum.photos/400/400?random=2,https://picsum.photos/400/400?random=3'
+      ...sample,
+      images: sample.images + ',' + 'https://picsum.photos/400/400?random=' + (pid + 10)
     }
     skus.value = [
-      { id: 1, productId: productId.value, skuCode: 'SKU001', specs: '128GB 黑色', price: 9999, stock: 50 },
-      { id: 2, productId: productId.value, skuCode: 'SKU002', specs: '256GB 黑色', price: 10999, stock: 30 },
-      { id: 3, productId: productId.value, skuCode: 'SKU003', specs: '128GB 白色', price: 9999, stock: 40 }
+      { id: pid * 10 + 1, productId: pid, skuCode: 'SKU' + pid + '01', specs: '128GB 黑色', price: sample.price, stock: 50 },
+      { id: pid * 10 + 2, productId: pid, skuCode: 'SKU' + pid + '02', specs: '256GB 黑色', price: sample.price + 1000, stock: 30 },
+      { id: pid * 10 + 3, productId: pid, skuCode: 'SKU' + pid + '03', specs: '128GB 白色', price: sample.price, stock: 40 }
     ]
-    selectedSkuId.value = 1
+    selectedSkuId.value = skus.value[0].id
+  }
+}
+
+watch(productId, (newId) => {
+  if (newId) {
+    fetchProductData(newId)
+  }
+}, { immediate: true })
+
+onMounted(async () => {
+  if (productId.value) {
+    fetchProductData(productId.value)
   }
 })
 

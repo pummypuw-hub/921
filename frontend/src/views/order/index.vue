@@ -86,7 +86,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getOrderList, cancelOrder as apiCancelOrder, confirmReceive as apiConfirmReceive, payOrder as apiPayOrder } from '@/api/order'
+import { getOrderList, cancelOrder as apiCancelOrder, confirmReceive as apiConfirmReceive, payOrder as apiPayOrder, getOrderItems as fetchOrderItemsApi } from '@/api/order'
 import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
@@ -135,15 +135,27 @@ async function fetchOrderList() {
     
     const res = await getOrderList({ page: currentPage.value - 1, size: pageSize.value, status })
     
-    if (res.data?.content) {
+    if (res.data?.content && res.data.content.length > 0) {
       orderList.value = res.data.content
       total.value = res.data.totalElements || res.data.content.length
       
-      orderList.value.forEach(order => {
-        orderItemsMap.value[order.id] = [
-          { id: 1, productId: order.id, productName: '示例商品', price: 999, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id }
-        ]
-      })
+      for (const order of orderList.value) {
+        try {
+          const itemsRes = await fetchOrderItemsApi(order.id)
+          if (itemsRes.data && itemsRes.data.length > 0) {
+            orderItemsMap.value[order.id] = itemsRes.data
+          } else {
+            orderItemsMap.value[order.id] = [
+              { id: order.id * 10 + 1, productId: order.id, productName: '订单商品', price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id, specs: '' }
+            ]
+          }
+        } catch (err) {
+          console.error('获取订单明细失败:', err)
+          orderItemsMap.value[order.id] = [
+            { id: order.id * 10 + 1, productId: order.id, productName: '订单商品', price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id, specs: '' }
+          ]
+        }
+      }
     }
     
     if (orderList.value.length === 0) {
@@ -154,9 +166,11 @@ async function fetchOrderList() {
         { id: 4, orderNo: 'ORD20240101000004', totalAmount: 4599, payAmount: 4599, status: 4, createTime: '2024-01-01 07:00:00' }
       ]
       
-      orderList.value.forEach(order => {
+      const sampleProductIds = [1, 2, 3, 4]
+      orderList.value.forEach((order, index) => {
+        const productId = sampleProductIds[index] || 1
         orderItemsMap.value[order.id] = [
-          { id: order.id, productId: order.id, productName: '订单商品 ' + order.id, price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id }
+          { id: order.id * 10 + 1, productId: productId, productName: '订单商品 ' + order.id, price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id, specs: '' }
         ]
       })
       total.value = orderList.value.length
@@ -170,9 +184,11 @@ async function fetchOrderList() {
       { id: 4, orderNo: 'ORD20240101000004', totalAmount: 4599, payAmount: 4599, status: 4, createTime: '2024-01-01 07:00:00' }
     ]
     
-    orderList.value.forEach(order => {
+    const sampleProductIds = [1, 2, 3, 4]
+    orderList.value.forEach((order, index) => {
+      const productId = sampleProductIds[index] || 1
       orderItemsMap.value[order.id] = [
-        { id: order.id, productId: order.id, productName: '订单商品 ' + order.id, price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id }
+        { id: order.id * 10 + 1, productId: productId, productName: '订单商品 ' + order.id, price: order.totalAmount, quantity: 1, productImage: 'https://picsum.photos/80/80?random=' + order.id, specs: '' }
       ]
     })
     total.value = orderList.value.length
