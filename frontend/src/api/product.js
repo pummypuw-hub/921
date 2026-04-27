@@ -29,6 +29,22 @@ export function getCategoryList() {
   })
 }
 
+export function getHotProducts(limit = 10) {
+  return request({
+    url: '/product/hot',
+    method: 'get',
+    params: { limit }
+  })
+}
+
+export function getNewProducts(limit = 10) {
+  return request({
+    url: '/product/new',
+    method: 'get',
+    params: { limit }
+  })
+}
+
 export function createProduct(data) {
   return request({
     url: '/admin/product/create',
