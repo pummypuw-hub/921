@@ -45,6 +45,13 @@ export function payOrder(data) {
   })
 }
 
+export function getOrderItems(orderId) {
+  return request({
+    url: `/order/${orderId}/items`,
+    method: 'get'
+  })
+}
+
 export function getAdminOrderList(params) {
   return request({
     url: '/admin/order/list',
